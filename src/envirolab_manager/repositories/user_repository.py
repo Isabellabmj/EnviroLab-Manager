@@ -17,6 +17,10 @@ class UserRepository:
         for document in documents:
             data = document.to_dict()
 
+            # Springer dokumentet over, hvis der ikke er data
+            if data is None:
+                continue
+
             # Konverterer Firestore-dokumentet til et User-objekt
             user = User(
                 id=document.id,
