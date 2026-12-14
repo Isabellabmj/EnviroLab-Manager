@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, g, jsonify
 
 from envirolab_manager.schemas.user_schema import UserResponse
 from envirolab_manager.services.user_service import UserService
@@ -7,6 +7,10 @@ from envirolab_manager.services.user_service import UserService
 def create_user_blueprint(service: UserService) -> Blueprint:
     # Opretter et Blueprint til brugerrelaterede endpoints
     blueprint = Blueprint("users", __name__, url_prefix="/api/users")
+
+    @blueprint.get("/me")
+    def current_user():
+        return {"name": g.admin_name}, 200
 
     @blueprint.get("")
     def get_all_users():

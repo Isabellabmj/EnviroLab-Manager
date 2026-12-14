@@ -1,6 +1,6 @@
 import firebase_admin
-from firebase_admin import firestore
 from dotenv import load_dotenv
+from firebase_admin import firestore
 from google.cloud.firestore import Client
 
 # Indlæser miljøvariabler fra .env
@@ -14,5 +14,8 @@ def get_database() -> Client:
     except ValueError:
         firebase_admin.initialize_app()
 
-    # Returnerer forbindelsen til Firestore
-    return firestore.client()
+    # Afviser en forbindelse til et andet Firebase-projekt
+    db = firestore.client()
+    if db.project != "envirolab-manager":
+        raise RuntimeError("Forkert Firebase-projekt. Forventede envirolab-manager.")
+    return db
