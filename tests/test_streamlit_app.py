@@ -81,7 +81,9 @@ def test_login_logout(monkeypatch):
             app.button[0].click().run()
             if not success:
                 assert app.error and not app.tabs
-        assert len(app.tabs) == 3 and "Maja" in app.text[0].value
+        assert len(app.tabs) == 4 and "Maja" in app.text[0].value
+        assert app.tabs[0].label == "Dashboard"
+        assert [metric.value for metric in app.metric] == ["0"] * 4
         app.button[1].click().run()
         assert not app.tabs and "id_token" not in app.session_state
 
@@ -95,3 +97,36 @@ def test_access_denied(code):
         app.session_state["id_token"] = "mock"
         app.run()
         assert app.error and not app.tabs and "id_token" not in app.session_state
+
+
+def test_dashboard_with_data():
+    responses = {
+        "me": {"name": "Maja"},
+        "lab-technicians": [{"id": "U1", "name": "Emil"}],
+        "samples": [
+            {
+                "sample_number": "S1",
+                "sample_type": "Jord",
+                "deadline": "2020-07-01T10:00:00Z",
+                "status": "RECEIVED",
+            }
+        ],
+        "analyses": [
+            {"assigned_to": "U1", "status": "PENDING", "estimated_minutes": 30}
+        ],
+    }
+
+    def request(method, url, **kwargs):
+        assert method == "GET"
+        return httpx.Response(
+            200, request=httpx.Request(method, url), json=responses[url.split("/")[-1]]
+        )
+
+    path = Path(__file__).parents[1] / "src/envirolab_manager/streamlit_app.py"
+    with patch("httpx.request", request):
+        app = AppTest.from_file(str(path), default_timeout=20)
+        app.session_state["id_token"] = "mock"
+        app.run()
+        assert not app.exception
+        assert [metric.value for metric in app.metric] == ["1", "1", "1", "0"]
+        assert app.dataframe[0].value["Deadline"].tolist() == ["01.07.2020 12:00"]

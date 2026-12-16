@@ -7,6 +7,8 @@ import httpx
 import streamlit as st
 from dotenv import load_dotenv
 
+from envirolab_manager.services.dashboard_service import calculate_dashboard
+
 load_dotenv()
 
 API = "http://127.0.0.1:5000/api"
@@ -139,6 +141,51 @@ def status_input(item, initial, key):
         index=options.index(item["status"]),
         format_func=STATUS.get,
         key=key,
+    )
+
+
+def dashboard():
+    technicians = api("/users/lab-technicians")
+    data = calculate_dashboard(
+        api("/samples"), api("/analyses"), technicians, datetime.now(ZONE)
+    )
+    a, b, c, d = st.columns(4)
+    a.metric("Aktive prøver", data["active"])
+    b.metric("Afventende analyser", data["pending"])
+    c.metric("Aktive prøver over deadline", len(data["overdue"]))
+    d.metric("Afsluttede analyser", data["completed"])
+
+    st.subheader("Arbejdsbelastning pr. aktiv laborant")
+    if technicians:
+        st.bar_chart(
+            {
+                "Laborant": [user["name"] for user in technicians],
+                "Estimeret tid (min.)": [
+                    data["minutes"][user["id"]] for user in technicians
+                ],
+            },
+            x="Laborant",
+            y="Estimeret tid (min.)",
+        )
+    else:
+        st.info("Der er ingen aktive laboranter.")
+
+    st.subheader("Aktive prøver med overskredet deadline")
+    if not data["overdue"]:
+        st.info("Ingen aktive prøver har overskredet deres deadline.")
+        return
+    st.dataframe(
+        [
+            {
+                "Prøvenummer": sample["sample_number"],
+                "Prøvetype": sample["sample_type"],
+                "Deadline": local_time(sample).strftime("%d.%m.%Y %H:%M"),
+                "Status": STATUS[sample["status"]],
+            }
+            for sample in data["overdue"]
+        ],
+        hide_index=True,
+        width="stretch",
     )
 
 
@@ -362,9 +409,14 @@ if message := st.session_state.pop("message", None):
     st.success(message)
 
 # Hent kun data til den aktive fane.
-samples_tab, create_tab, tasks_tab = st.tabs(
-    ["Prøveoversigt", "Opret prøve", "Analyseopgaver"], key="tabs", on_change="rerun"
+dashboard_tab, samples_tab, create_tab, tasks_tab = st.tabs(
+    ["Dashboard", "Prøveoversigt", "Opret prøve", "Analyseopgaver"],
+    key="tabs",
+    on_change="rerun",
 )
+if dashboard_tab.open:
+    with dashboard_tab:
+        dashboard()
 if samples_tab.open:
     with samples_tab:
         overview()
