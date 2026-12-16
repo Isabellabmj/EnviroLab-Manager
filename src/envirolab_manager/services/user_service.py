@@ -26,7 +26,4 @@ class UserService:
         # Returnerer kun aktive laboranter
         users = self.get_active_users()
 
-        return [
-            user for user in users
-            if user.role == "LAB_TECHNICIAN"
-        ]
+        return [user for user in users if user.role == "LAB_TECHNICIAN"]

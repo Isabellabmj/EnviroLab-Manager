@@ -19,8 +19,7 @@ def create_user_blueprint(service: UserService) -> Blueprint:
 
         # Konverterer domænemodeller til JSON-kompatible DTO'er
         response = [
-            UserResponse.model_validate(user).model_dump(mode="json")
-            for user in users
+            UserResponse.model_validate(user).model_dump(mode="json") for user in users
         ]
 
         return jsonify(response), 200
@@ -31,8 +30,7 @@ def create_user_blueprint(service: UserService) -> Blueprint:
         users = service.get_active_lab_technicians()
 
         response = [
-            UserResponse.model_validate(user).model_dump(mode="json")
-            for user in users
+            UserResponse.model_validate(user).model_dump(mode="json") for user in users
         ]
 
         return jsonify(response), 200

@@ -1,7 +1,7 @@
 [project]
 name = "envirolab-manager"
 version = "0.1.0"
-description = "Add your description here"
+description = "Koordinering af laboratorieprøver, analyseopgaver og deadlines."
 readme = "README.md"
 authors = [
     { name = "Isabellabmj", email = "Isabellajoensen@gmail.com" }

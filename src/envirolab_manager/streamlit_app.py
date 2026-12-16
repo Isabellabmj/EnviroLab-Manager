@@ -11,7 +11,7 @@ from envirolab_manager.services.dashboard_service import calculate_dashboard
 
 load_dotenv()
 
-API = "http://127.0.0.1:5000/api"
+API = os.getenv("ENVIROLAB_API_URL", "http://127.0.0.1:5000/api")
 ZONE = ZoneInfo("Europe/Copenhagen")
 SAMPLE_TYPES = ["Drikkevand", "Jord", "Overfladevand"]
 METHODS = ["Farve", "GC-MS", "HPLC", "ICP", "Konduktivitet", "Smag/Lugt"]

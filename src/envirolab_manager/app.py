@@ -1,6 +1,6 @@
 from firebase_admin import auth
 from firebase_admin.exceptions import FirebaseError
-from flask import Flask, g, request
+from flask import Flask, g, render_template, request, send_from_directory
 from google.api_core.exceptions import GoogleAPICallError
 
 from envirolab_manager.config.firebase_config import get_database
@@ -50,6 +50,14 @@ def create_app() -> Flask:
         if not g.admin_name:
             return {"error": "Adgang kræver en aktiv administrator"}, 403
         return None
+
+    @app.get("/openapi.json")
+    def openapi():
+        return send_from_directory(app.root_path, "openapi.json")
+
+    @app.get("/docs")
+    def docs():
+        return render_template("docs.html")
 
     # Endpoint til at kontrollere, at API'en kører
     @app.get("/health")

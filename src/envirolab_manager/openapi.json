@@ -1,0 +1,783 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "EnviroLab Manager",
+    "version": "1.0.0",
+    "description": "Alle kald under /api/ kræver en aktiv administrator (ADMIN). Vælg Authorize og indsæt dit Firebase ID-token uden præfikset Bearer. POST og PATCH gemmer ændringer i databasen."
+  },
+  "security": [
+    {
+      "FirebaseAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Drift"
+        ],
+        "summary": "Kontrollér, at Flask-applikationen kører",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Applikationen svarer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": [
+          "Brugere"
+        ],
+        "summary": "Hent den aktuelle administrators navn",
+        "responses": {
+          "200": {
+            "description": "Forespørgslen lykkedes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "tags": [
+          "Brugere"
+        ],
+        "summary": "Hent alle brugere, også inaktive",
+        "responses": {
+          "200": {
+            "description": "Forespørgslen lykkedes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/users/lab-technicians": {
+      "get": {
+        "tags": [
+          "Brugere"
+        ],
+        "summary": "Hent aktive laboranter med rollen LAB_TECHNICIAN",
+        "responses": {
+          "200": {
+            "description": "Forespørgslen lykkedes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/samples": {
+      "get": {
+        "tags": [
+          "Prøver"
+        ],
+        "summary": "Hent prøver, der opfylder alle valgte filtre",
+        "responses": {
+          "200": {
+            "description": "Forespørgslen lykkedes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sample"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidFilter"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sample_type",
+            "in": "query",
+            "description": "Prøvetype.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Prøvens status.",
+            "schema": {
+              "$ref": "#/components/schemas/SampleStatus"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "description": "Analysemetode på prøven.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Prøver"
+        ],
+        "summary": "Opret en prøve med analyseopgaver",
+        "responses": {
+          "201": {
+            "description": "Prøven og dens analyseopgaver er oprettet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sample"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidBody"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/samples/{number}": {
+      "patch": {
+        "tags": [
+          "Prøver"
+        ],
+        "summary": "Opdatér status eller deadline",
+        "responses": {
+          "204": {
+            "description": "Ændringerne er gemt. Svaret har ingen brødtekst."
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidBody"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Prøvens sample_number.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses": {
+      "get": {
+        "tags": [
+          "Analyser"
+        ],
+        "summary": "Hent analyser med mindste tidsbuffer først og afsluttede analyser sidst",
+        "responses": {
+          "200": {
+            "description": "Forespørgslen lykkedes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Analysis"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/analyses/{analysis_id}": {
+      "patch": {
+        "tags": [
+          "Analyser"
+        ],
+        "summary": "Opdatér status, laborant eller estimeret tid",
+        "responses": {
+          "204": {
+            "description": "Ændringerne er gemt. Svaret har ingen brødtekst."
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidAnalysis"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "description": "Analyseopgavens ID.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisUpdate"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "FirebaseAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Send et gyldigt Firebase ID-token i headeren Authorization som Bearer <token>."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Login mangler, er ugyldigt eller er udløbet.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Brugeren er ikke aktiv administrator.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Login, adgang eller database er midlertidigt utilgængelig.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InvalidFilter": {
+        "description": "Ugyldige filtre.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            }
+          }
+        }
+      },
+      "InvalidBody": {
+        "description": "Ugyldige felter eller forkert JSON-syntaks.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            }
+          },
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "InvalidAnalysis": {
+        "description": "Ugyldige felter, forkert JSON-syntaks eller ugyldig laborant.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                {
+                  "$ref": "#/components/schemas/Error"
+                }
+              ]
+            }
+          },
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Prøven eller analyseopgaven findes ikke.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Dokumentet findes allerede.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "Send data med Content-Type application/json.",
+        "content": {
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        }
+      },
+      "Admin": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "active",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SampleStatus": {
+        "type": "string",
+        "enum": [
+          "RECEIVED",
+          "IN_PROGRESS",
+          "COMPLETED"
+        ]
+      },
+      "AnalysisStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "IN_PROGRESS",
+          "COMPLETED"
+        ]
+      },
+      "Minutes": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "maximum": 9223372036854775807,
+        "description": "Estimeret analysetid i hele minutter."
+      },
+      "Sample": {
+        "type": "object",
+        "required": [
+          "sample_number",
+          "sample_type",
+          "analysis_methods",
+          "deadline",
+          "status"
+        ],
+        "properties": {
+          "sample_number": {
+            "type": "string",
+            "description": "Prøvens dokument-ID."
+          },
+          "sample_type": {
+            "type": "string"
+          },
+          "analysis_methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Frist med tidszone, f.eks. 2027-06-01T14:00:00+02:00."
+          },
+          "status": {
+            "$ref": "#/components/schemas/SampleStatus"
+          }
+        }
+      },
+      "SampleCreate": {
+        "type": "object",
+        "required": [
+          "sample_type",
+          "analyses",
+          "deadline"
+        ],
+        "properties": {
+          "sample_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "analyses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MethodInput"
+            },
+            "minItems": 1,
+            "maxItems": 499,
+            "description": "Hver metode må kun forekomme én gang, uanset store og små bogstaver."
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Frist med tidszone, f.eks. 2027-06-01T14:00:00+02:00."
+          }
+        },
+        "additionalProperties": false
+      },
+      "MethodInput": {
+        "type": "object",
+        "required": [
+          "method",
+          "estimated_minutes"
+        ],
+        "properties": {
+          "method": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "estimated_minutes": {
+            "$ref": "#/components/schemas/Minutes"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SampleUpdate": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SampleStatus"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Frist med tidszone, f.eks. 2027-06-01T14:00:00+02:00."
+          }
+        },
+        "description": "Angiv mindst ét felt. Ingen felter må være null."
+      },
+      "Analysis": {
+        "type": "object",
+        "required": [
+          "id",
+          "sample_number",
+          "method",
+          "estimated_minutes",
+          "assigned_to",
+          "status",
+          "deadline",
+          "buffer_minutes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sample_number": {
+            "type": "string",
+            "description": "Prøvens dokument-ID."
+          },
+          "method": {
+            "type": "string"
+          },
+          "estimated_minutes": {
+            "$ref": "#/components/schemas/Minutes"
+          },
+          "assigned_to": {
+            "type": "string",
+            "description": "Laborantens ID eller null for en ikke-tildelt opgave.",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Frist med tidszone, f.eks. 2027-06-01T14:00:00+02:00."
+          },
+          "buffer_minutes": {
+            "type": "number",
+            "description": "Minutter til prøvens deadline minus estimeret analysetid. Kan være negativ."
+          }
+        }
+      },
+      "AnalysisUpdate": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "assigned_to": {
+            "type": "string",
+            "description": "ID på en aktiv laborant.",
+            "minLength": 1
+          },
+          "estimated_minutes": {
+            "$ref": "#/components/schemas/Minutes"
+          }
+        },
+        "description": "Angiv mindst ét felt. Ingen felter må være null."
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": [
+          "errors"
+        ],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  }
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+services:
+  flask:
+    build: .
+    command: flask --app envirolab_manager.app run --host=0.0.0.0 --port=5000
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+    volumes:
+      - type: bind
+        source: ${GOOGLE_APPLICATION_CREDENTIALS:?Angiv stien til servicekontonøglen i .env}
+        target: /run/secrets/firebase.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  streamlit:
+    build: .
+    command: streamlit run src/envirolab_manager/streamlit_app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY:?Angiv Firebase API-nøglen i .env}
+      ENVIROLAB_API_URL: http://flask:5000/api
+    depends_on:
+      flask:
+        condition: service_healthy

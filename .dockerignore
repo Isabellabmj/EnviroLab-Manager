@@ -1,0 +1,15 @@
+# Medtag kun projektfiler, der bruges under build.
+**
+!.python-version
+!pyproject.toml
+!uv.lock
+!README.md
+!src/envirolab_manager/**/*.py
+!src/envirolab_manager/openapi.json
+!src/envirolab_manager/templates/docs.html
+
+**/credentials
+**/.env*
+**/.venv
+**/__pycache__
+**/.git
